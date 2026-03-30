@@ -8,6 +8,7 @@ from deerflow.reflection import resolve_class
 logger = logging.getLogger(__name__)
 
 
+
 def create_chat_model(name: str | None = None, thinking_enabled: bool = False, **kwargs) -> BaseChatModel:
     """Create a chat model instance from the config.
 
