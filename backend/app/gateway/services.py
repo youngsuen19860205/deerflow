@@ -104,14 +104,23 @@ def resolve_agent_factory(assistant_id: str | None):
 
 def build_run_config(thread_id: str, request_config: dict[str, Any] | None, metadata: dict[str, Any] | None) -> dict[str, Any]:
     """Build a RunnableConfig dict for the agent."""
-    configurable = {"thread_id": thread_id}
+    config: dict[str, Any] = {"recursion_limit": 100}
     if request_config:
-        configurable.update(request_config.get("configurable", {}))
-    config: dict[str, Any] = {"configurable": configurable, "recursion_limit": 100}
-    if request_config:
+        # LangGraph >= 0.6.0 introduced ``context`` as the preferred way to
+        # pass thread-level data and rejects requests that include both
+        # ``configurable`` and ``context``.  If the caller already sends
+        # ``context``, honour it and skip our own ``configurable`` dict.
+        if "context" in request_config:
+            config["context"] = request_config["context"]
+        else:
+            configurable = {"thread_id": thread_id}
+            configurable.update(request_config.get("configurable", {}))
+            config["configurable"] = configurable
         for k, v in request_config.items():
-            if k != "configurable":
+            if k not in ("configurable", "context"):
                 config[k] = v
+    else:
+        config["configurable"] = {"thread_id": thread_id}
     if metadata:
         config.setdefault("metadata", {}).update(metadata)
     return config
